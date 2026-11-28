@@ -18,17 +18,24 @@ build:
     - if: unix
       then:
         - set -ex
+        # Don't use pre-built gyp packages
+        - export npm_config_build_from_source=true
         - pnpm install --ignore-scripts
         - npm pack --ignore-scripts
         - npm install --global "${SRC_DIR}/marp-team-marp-cli-${{ version }}.tgz"
+        # bare-* are optional deps of tar-fs, only loaded under the Bare runtime;
+        # their prebuilds are Bare addons for every OS, unused by nodejs
+        - rm -rf "${PREFIX}"/lib/node_modules/@marp-team/marp-cli/node_modules/bare-*/prebuilds
         - pnpm-licenses generate-disclaimer --prod --output-file=third-party-licenses.txt
       else:
+        - set "npm_config_build_from_source=true"
         - call pnpm install --ignore-scripts
         - if %ERRORLEVEL% neq 0 exit 1
         - call npm pack --ignore-scripts
         - if %ERRORLEVEL% neq 0 exit 1
         - call npm install --global %SRC_DIR%/marp-team-marp-cli-${{ version }}.tgz
         - if %ERRORLEVEL% neq 0 exit 1
+        - for /d %%d in ("%PREFIX%\node_modules\@marp-team\marp-cli\node_modules\bare-*") do if exist "%%d\prebuilds" rmdir /s /q "%%d\prebuilds"
         - call pnpm-licenses generate-disclaimer --prod --output-file=third-party-licenses.txt
         - if %ERRORLEVEL% neq 0 exit 1
 
